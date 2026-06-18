@@ -1,0 +1,53 @@
+package com.kafka.service;
+
+import java.util.concurrent.CompletableFuture;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.support.SendResult;
+import org.springframework.stereotype.Service;
+
+import com.kafka.pojo.Order;
+
+@Service
+public class OrderProducerService {
+
+	@Autowired
+	private KafkaTemplate<String, Order> kafkaTemplate;
+	@Autowired
+	@Qualifier("customSerializerKafkaTemplate")
+	private KafkaTemplate<String, Order> customSerializerKafkaTemplate;
+
+	public void sendWithKey(Order order) {
+		String key = order.getOrderId();
+
+		CompletableFuture<SendResult<String, Order>> future = customSerializerKafkaTemplate.send("order-events", key, order);
+
+		future.whenComplete((result, ex) -> {
+			if (ex == null) {
+				System.out.println("Order event sent successfully");
+				System.out.println("Partition: " + result.getRecordMetadata().partition());
+				System.out.println("Offset: " + result.getRecordMetadata().offset());
+			} else {
+				System.out.println("Failed to send order event: " + ex.getMessage());
+			}
+		});
+	}
+
+	public void sendWithoutKey(Order order) {
+		// String key = order.getOrderId();
+
+		CompletableFuture<SendResult<String, Order>> future = kafkaTemplate.send("order-events", order);
+
+		future.whenComplete((result, ex) -> {
+			if (ex == null) {
+				System.out.println("Order event sent successfully");
+				System.out.println("Partition: " + result.getRecordMetadata().partition());
+				System.out.println("Offset: " + result.getRecordMetadata().offset());
+			} else {
+				System.out.println("Failed to send order event: " + ex.getMessage());
+			}
+		});
+	}
+}

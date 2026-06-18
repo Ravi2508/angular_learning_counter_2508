@@ -1,0 +1,54 @@
+To generate new Cluster ID 
+.\kafka-storage.bat random-uuid
+🧹 Phase 1: Wiping and Cleaning Old Data
+# Run this if you ever need to completely clear out old/corrupted data directories and start fresh
+Remove-Item -Recurse -Force C:\tmp\controller1-logs, C:\tmp\controller2-logs, C:\tmp\broker1-logs, C:\tmp\broker2-logs -ErrorAction Ignore
+
+.\kafka-storage.bat format -t yxGxFGhWQ1mMlkjgif1KeQ -c C:\kafka\config\controller1.properties
+.\kafka-storage.bat format -t yxGxFGhWQ1mMlkjgif1KeQ -c C:\kafka\config\controller2.properties
+.\kafka-storage.bat format -t yxGxFGhWQ1mMlkjgif1KeQ -c C:\kafka\config\broker1.properties
+.\kafka-storage.bat format -t yxGxFGhWQ1mMlkjgif1KeQ -c C:\kafka\config\broker2.properties
+
+
+🆔 Phase 2: Generating and Formatting the Cluster
+
+# Step 1: Generate a unique Cluster ID (Run this once and copy the output string)
+.\kafka-storage.bat random-uuid
+# Step 2: Format Controller 1 with your Cluster ID
+.\kafka-storage.bat format -t yxGxFGhWQ1mMlkjgif1KeQ -c C:\kafka\config\controller1.properties
+# Step 3: Format Controller 2 with your Cluster ID
+.\kafka-storage.bat format -t yxGxFGhWQ1mMlkjgif1KeQ -c C:\kafka\config\controller2.properties
+# Step 4: Format Broker 1 with your Cluster ID
+.\kafka-storage.bat format -t yxGxFGhWQ1mMlkjgif1KeQ -c C:\kafka\config\broker1.properties
+# Step 5: Format Broker 2 with your Cluster ID
+.\kafka-storage.bat format -t yxGxFGhWQ1mMlkjgif1KeQ -c C:\kafka\config\broker2.properties
+
+🚀 Phase 3: Starting the Cluster Nodes (4 Separate Windows)
+
+# Window 1: Start Dedicated Controller 1 (Port 9093)
+.\kafka-server-start.bat C:\kafka\config\controller1.properties
+# Window 2: Start Dedicated Controller 2 (Port 9193)
+.\kafka-server-start.bat C:\kafka\config\controller2.properties
+# Window 3: Start Broker 1 (Port 9092)
+.\kafka-server-start.bat C:\kafka\config\broker1.properties
+# Window 4: Start Broker 2 (Port 9192)
+.\kafka-server-start.bat C:\kafka\config\broker2.properties
+
+🔍 Phase 4: Cluster Status Checks
+
+# Command 1: Verify the Cluster ID across Broker 1 to check if it's alive
+.\kafka-cluster.bat cluster-id --bootstrap-server localhost:9092
+# Command 2: Check the KRaft Metadata Quorum status to see which Controller is the Leader
+.\kafka-metadata-quorum.bat --bootstrap-server localhost:9092 describe --status
+
+📦 Phase 5: Managing Topics
+# Command 1: Create a replicated topic across your brokers
+.\kafka-topics.bat --create --bootstrap-server localhost:9092 --replication-factor 2 --partitions 3 --topic my-test-topic
+# Command 2: Describe the topic to view which Broker is the Partition Leader and check ISR status
+.\kafka-topics.bat --describe --bootstrap-server localhost:9092 --topic my-test-topic
+
+📬 Phase 6: Producing and Consuming Data (2 Separate Windows)
+# Window A: Start the Consumer to listen for messages from the absolute beginning
+.\kafka-console-consumer.bat --bootstrap-server localhost:9092 --topic my-test-topic --from-beginning
+# Window B: Start the Producer to type and send messages to the topic in real-time
+.\kafka-console-producer.bat --bootstrap-server localhost:9092 --topic my-test-topic
